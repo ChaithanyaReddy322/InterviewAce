@@ -1,5 +1,5 @@
 "use client";
-import React, { useState } from "react";
+import React, { useState, useEffect } from "react";
 import { useUser } from "@clerk/nextjs";
 import { 
   UploadCloud, 
@@ -11,7 +11,12 @@ import {
   ArrowRight,
   TrendingUp,
   BrainCircuit,
-  Lightbulb
+  Lightbulb,
+  Briefcase,
+  GraduationCap,
+  FolderGit2,
+  Code2,
+  Award
 } from "lucide-react";
 import { toast } from "sonner";
 import { motion } from "framer-motion";
@@ -30,6 +35,30 @@ export default function ResumeAnalyzer() {
   const [result, setResult] = useState(null);
   const [dragActive, setDragActive] = useState(false);
   const [jobRole, setJobRole] = useState("");
+
+  const steps = [
+    "Uploading PDF Resume...",
+    "Parsing PDF Text...",
+    "Extracting Profile Skills...",
+    "Calculating ATS Score...",
+    "Generating Tailored Mocks...",
+    "Finalizing Roadmaps..."
+  ];
+  const [progressStep, setProgressStep] = useState(steps[0]);
+
+  useEffect(() => {
+    let interval;
+    if (loading) {
+      let idx = 0;
+      setProgressStep(steps[0]);
+      interval = setInterval(() => {
+        idx = (idx + 1) % steps.length;
+        setProgressStep(steps[idx]);
+      }, 1500);
+    }
+    return () => clearInterval(interval);
+  }, [loading]);
+
 
   const handleDrag = (e) => {
     e.preventDefault();
@@ -202,7 +231,7 @@ export default function ResumeAnalyzer() {
                   >
                     {loading ? (
                       <>
-                        <LoaderCircle className="animate-spin h-5 w-5" /> Analyzing Resume...
+                        <LoaderCircle className="animate-spin h-5 w-5" /> {progressStep}
                       </>
                     ) : (
                       <>
@@ -429,6 +458,130 @@ export default function ResumeAnalyzer() {
                         </span>
                       ))}
                     </div>
+                  </div>
+                </div>
+
+                {/* Parsed Candidate Profile (Phase 2) */}
+                <div className="bg-white dark:bg-slate-900/60 backdrop-blur-xl border border-slate-200 dark:border-slate-800 rounded-2xl p-6 shadow-xl space-y-6">
+                  <h3 className="text-lg font-bold text-slate-950 dark:text-white pb-3 border-b border-slate-200 dark:border-slate-800/60 flex items-center gap-2">
+                    <BrainCircuit className="h-5 w-5 text-primary" /> Parsed Candidate Profile
+                  </h3>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    {/* Technologies */}
+                    {result.technologies && result.technologies.length > 0 && (
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <Code2 className="h-4 w-4 text-primary" /> Stated Tech Stack
+                        </h4>
+                        <div className="flex flex-wrap gap-2">
+                          {result.technologies.map((tech, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2.5 py-1 bg-primary/10 border border-primary/20 text-primary rounded-md text-xs font-semibold"
+                            >
+                              {tech}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Skills */}
+                    {result.skills && result.skills.length > 0 && (
+                      <div className="space-y-2">
+                        <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <Award className="h-4 w-4 text-emerald-500" /> Stated Skills
+                        </h4>
+                        <div className="flex flex-wrap gap-2">
+                          {result.skills.map((skill, idx) => (
+                            <span
+                              key={idx}
+                              className="px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-600 dark:text-emerald-400 rounded-md text-xs font-semibold"
+                            >
+                              {skill}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="space-y-6">
+                    {/* Experience */}
+                    {result.experience && result.experience.length > 0 && (
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <Briefcase className="h-4 w-4 text-indigo-400" /> Professional Experience
+                        </h4>
+                        <div className="flex flex-col gap-4 border-l border-slate-200 dark:border-slate-800 pl-4 ml-2">
+                          {result.experience.map((exp, idx) => (
+                            <div key={idx} className="relative space-y-1">
+                              {/* Dot */}
+                              <span className="absolute -left-[21px] top-1.5 h-2.5 w-2.5 rounded-full bg-primary border-2 border-white dark:border-slate-900"></span>
+                              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
+                                <span className="font-semibold text-sm text-slate-950 dark:text-white">{exp.jobTitle}</span>
+                                <span className="text-xs text-slate-500 dark:text-slate-500 font-mono">{exp.duration}</span>
+                              </div>
+                              <p className="text-xs font-semibold text-slate-600 dark:text-slate-400">{exp.company}</p>
+                              {exp.description && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed mt-1">{exp.description}</p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Projects */}
+                    {result.projects && result.projects.length > 0 && (
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <FolderGit2 className="h-4 w-4 text-purple-400" /> Projects Portfolio
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {result.projects.map((proj, idx) => (
+                            <div key={idx} className="bg-slate-50 dark:bg-slate-950/40 border border-slate-200 dark:border-slate-800/80 rounded-xl p-4 space-y-2">
+                              <h5 className="font-semibold text-sm text-slate-950 dark:text-white">{proj.title}</h5>
+                              {proj.technologies && proj.technologies.length > 0 && (
+                                <div className="flex flex-wrap gap-1.5">
+                                  {proj.technologies.map((pt, pIdx) => (
+                                    <span key={pIdx} className="px-2 py-0.5 bg-slate-200 dark:bg-slate-900 text-slate-600 dark:text-slate-400 rounded text-[10px] font-semibold">
+                                      {pt}
+                                    </span>
+                                  ))}
+                                </div>
+                              )}
+                              {proj.description && (
+                                <p className="text-xs text-slate-500 dark:text-slate-400 leading-relaxed">{proj.description}</p>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Education */}
+                    {result.education && result.education.length > 0 && (
+                      <div className="space-y-3">
+                        <h4 className="text-sm font-bold text-slate-800 dark:text-slate-200 flex items-center gap-1.5">
+                          <GraduationCap className="h-4 w-4 text-amber-500" /> Education History
+                        </h4>
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                          {result.education.map((edu, idx) => (
+                            <div key={idx} className="flex gap-3 text-xs text-slate-700 dark:text-slate-300">
+                              <div className="flex-shrink-0 h-8 w-8 rounded-lg bg-amber-500/10 flex items-center justify-center text-amber-500 font-bold">
+                                {edu.year?.substring(0, 4) || "EDU"}
+                              </div>
+                              <div className="space-y-0.5">
+                                <p className="font-semibold text-slate-950 dark:text-white">{edu.degree}</p>
+                                <p className="text-slate-500 dark:text-slate-400">{edu.school} {edu.year ? `(${edu.year})` : ""}</p>
+                              </div>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+                    )}
                   </div>
                 </div>
 

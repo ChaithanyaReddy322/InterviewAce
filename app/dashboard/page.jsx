@@ -1,41 +1,40 @@
-"use client";
-import React, { useState, useEffect } from 'react'
-import AddNewInterview from './_components/AddNewInterview'
-import Interviewlist from './_components/Interviewlist'
+import React from 'react'
 import { BrainCircuit, PlusCircle, FileText, UploadCloud, ChevronRight, TrendingUp } from 'lucide-react'
-import { useUser } from '@clerk/nextjs'
+import { currentUser } from '@clerk/nextjs/server'
 import { db } from '@/utils/db'
-import { UserResume } from '@/utils/schema'
-import { eq } from 'drizzle-orm'
+import { UserResume, MockInterview } from '@/utils/schema'
+import { eq, desc } from 'drizzle-orm'
 import Link from 'next/link'
 import { Button } from '@/components/ui/button'
+import dynamic from 'next/dynamic'
 
-function Dashboard() {
-  const { user } = useUser();
-  const [resumes, setResumes] = useState([]);
-  const [loading, setLoading] = useState(true);
+const AddNewInterview = dynamic(() => import('./_components/AddNewInterview'), {
+  ssr: false,
+  loading: () => <div className="p-10 border border-slate-800 rounded-xl bg-secondary animate-pulse h-40 flex items-center justify-center text-slate-500">Loading interview builder...</div>
+});
 
-  useEffect(() => {
-    if (user) {
-      GetResumes();
-    }
-  }, [user]);
+const Interviewlist = dynamic(() => import('./_components/Interviewlist'), {
+  ssr: false,
+  loading: () => <div className="p-6 border border-slate-800 rounded-xl bg-slate-900/40 animate-pulse h-44 flex items-center justify-center text-slate-500">Loading previous sessions...</div>
+});
 
-  const GetResumes = async () => {
-    setLoading(true);
-    try {
-      const email = user?.primaryEmailAddress?.emailAddress;
-      if (!email) return;
-      const list = await db.select().from(UserResume).where(eq(UserResume.userEmail, email));
-      // Sort resumes by id descending (newest first)
-      list.sort((a, b) => b.id - a.id);
-      setResumes(list);
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  };
+async function Dashboard() {
+  const user = await currentUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+
+  if (!email) {
+    return (
+      <div className="py-8 text-center text-slate-400">
+        <p>Please log in to view your dashboard.</p>
+      </div>
+    );
+  }
+
+  // Fetch resumes and interviews in parallel on the server
+  const [resumes, interviews] = await Promise.all([
+    db.select().from(UserResume).where(eq(UserResume.userEmail, email)).orderBy(desc(UserResume.id)),
+    db.select().from(MockInterview).where(eq(MockInterview.createdBy, email)).orderBy(desc(MockInterview.id))
+  ]);
 
   const latestResume = resumes[0] || null;
 
@@ -64,13 +63,13 @@ function Dashboard() {
               <PlusCircle className="h-6 w-6 text-primary" /> Setup Interview Session
             </h2>
             <div className='grid grid-cols-1 md:grid-cols-2 gap-6'>
-              <AddNewInterview/>
+              <AddNewInterview initialResumes={resumes} />
             </div>
           </div>
           
           {/* Previous Interview list */}
           <div className="border-t border-slate-800/60 pt-8">
-            <Interviewlist/>
+            <Interviewlist initialInterviews={interviews} />
           </div>
         </div>
 
@@ -99,7 +98,7 @@ function Dashboard() {
               <div className="space-y-4">
                 <div className="flex justify-between items-center bg-slate-950/80 p-3 rounded-xl border border-slate-800">
                   <div className="truncate pr-2">
-                    <p className="text-xs text-slate-500 font-bold uppercase">Latest CV</p>
+                    <p className="text-xs text-slate-500 font-bold uppercase registrar">Latest CV</p>
                     <p className="text-sm font-semibold text-white truncate max-w-[150px]">{latestResume.resumeName}</p>
                     <p className="text-[10px] text-slate-500 mt-0.5">Uploaded {latestResume.createdAt}</p>
                   </div>
@@ -159,4 +158,4 @@ function Dashboard() {
   )
 }
 
-export default Dashboard
+export default Dashboard;

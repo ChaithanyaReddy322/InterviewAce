@@ -1,90 +1,29 @@
-"use client";
+import React from "react";
 import { db } from "@/utils/db";
 import { UserAnswer } from "@/utils/schema";
 import { eq } from "drizzle-orm";
-import React, { useEffect, useState } from "react";
 import {
   Collapsible,
   CollapsibleContent,
   CollapsibleTrigger,
 } from "@/components/ui/collapsible";
-import { ChevronsUpDownIcon, Download, FileText, CheckCircle, AlertTriangle, BookOpen } from "lucide-react";
+import { ChevronsUpDownIcon, FileText, CheckCircle, AlertTriangle, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
-import { jsPDF } from "jspdf";
+import Link from "next/link";
+import DownloadFeedbackButton from "./_components/DownloadFeedbackButton";
 
-function Feedback({ params }) {
-  const [feedbackList, setFeedbackList] = useState([]);
-  const [avgRating, setAvgRating] = useState(0);
-  const router = useRouter();
+async function Feedback({ params }) {
+  const feedbackList = await db
+    .select()
+    .from(UserAnswer)
+    .where(eq(UserAnswer.mockIdRef, params.interviewId))
+    .orderBy(UserAnswer.id);
 
-  useEffect(() => {
-    GetFeedBack();
-  }, []);
-
-  const GetFeedBack = async () => {
-    const result = await db
-      .select()
-      .from(UserAnswer)
-      .where(eq(UserAnswer.mockIdRef, params.interviewId))
-      .orderBy(UserAnswer.id);
-
-    setFeedbackList(result);
-    if (result.length > 0) {
-      let getTotalOfRating = result.reduce((sum, item) => sum + Number(item.rating || 0), 0);
-      setAvgRating(Math.round(getTotalOfRating / result.length));
-    }
-  };
-
-  const handleDownloadPDF = () => {
-    const doc = new jsPDF();
-    
-    // Page Title
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(22);
-    doc.text("InterviewAce Pro - AI Feedback Report", 20, 20);
-
-    // Metadata
-    doc.setFontSize(12);
-    doc.setFont("helvetica", "normal");
-    doc.text(`Interview Session ID: ${params.interviewId}`, 20, 30);
-    doc.text(`Overall Score: ${avgRating} / 10`, 20, 36);
-    doc.text(`Date Exported: ${new Date().toLocaleDateString()}`, 20, 42);
-
-    doc.setLineWidth(0.5);
-    doc.line(20, 48, 190, 48);
-
-    let y = 58;
-    feedbackList.forEach((item, index) => {
-      if (y > 250) {
-        doc.addPage();
-        y = 20;
-      }
-      doc.setFont("helvetica", "bold");
-      doc.setFontSize(11);
-      
-      const questionLines = doc.splitTextToSize(`Q${index + 1}: ${item.question}`, 170);
-      doc.text(questionLines, 20, y);
-      y += (questionLines.length * 6);
-
-      doc.setFont("helvetica", "normal");
-      doc.setFontSize(10);
-      
-      const userAnsLines = doc.splitTextToSize(`Your Answer: ${item.userAns || 'N/A'}`, 165);
-      doc.text(userAnsLines, 25, y);
-      y += (userAnsLines.length * 5) + 2;
-
-      const feedbackLines = doc.splitTextToSize(`AI Evaluation: ${item.feedback || 'N/A'}`, 165);
-      doc.text(feedbackLines, 25, y);
-      y += (feedbackLines.length * 5) + 3;
-
-      doc.setFont("helvetica", "bold");
-      doc.text(`Rating: ${item.rating}/10`, 25, y);
-      y += 12; // margin before next question
-    });
-
-    doc.save(`InterviewAce_Report_${params.interviewId}.pdf`);
-  };
+  let avgRating = 0;
+  if (feedbackList.length > 0) {
+    let getTotalOfRating = feedbackList.reduce((sum, item) => sum + Number(item.rating || 0), 0);
+    avgRating = Math.round(getTotalOfRating / feedbackList.length);
+  }
 
   // Compute mock strengths and weaknesses
   const strengths = avgRating >= 8 
@@ -100,7 +39,9 @@ function Feedback({ params }) {
       {feedbackList?.length === 0 ? (
         <div className="flex flex-col items-center justify-center min-h-[400px]">
           <h2 className="font-bold text-xl text-slate-400 mb-4">No Interview Feedback Record Found</h2>
-          <Button onClick={() => router.replace('/dashboard')}>Go Home</Button>
+          <Button asChild>
+            <Link href="/dashboard">Go Home</Link>
+          </Button>
         </div>
       ) : (
         <div className="max-w-5xl mx-auto space-y-8">
@@ -126,11 +67,13 @@ function Feedback({ params }) {
 
           {/* Quick Action Bar */}
           <div className="flex gap-4">
-            <Button onClick={handleDownloadPDF} className="bg-indigo-600 hover:bg-indigo-500 text-white font-semibold flex items-center gap-2">
-              <Download className="h-4 w-4" /> Download PDF Report
-            </Button>
-            <Button variant="outline" onClick={() => router.replace('/dashboard')} className="bg-slate-950 border-slate-800 text-slate-300">
-              Go to Dashboard
+            <DownloadFeedbackButton 
+              feedbackList={feedbackList} 
+              avgRating={avgRating} 
+              interviewId={params.interviewId} 
+            />
+            <Button asChild variant="outline" className="bg-slate-950 border-slate-800 text-slate-300">
+              <Link href="/dashboard">Go to Dashboard</Link>
             </Button>
           </div>
 

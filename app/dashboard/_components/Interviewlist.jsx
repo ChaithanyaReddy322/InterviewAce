@@ -6,12 +6,18 @@ import { desc, eq } from 'drizzle-orm';
 import React, { useEffect, useState } from 'react'
 import InterviewItemCard from './InterviewItemCard';
 
-function Interviewlist() {
+function Interviewlist({ initialInterviews = [] }) {
     const {user}=useUser();
-    const [interviewList,setInterviewList]=useState([])
+    const [interviewList,setInterviewList]=useState(initialInterviews);
+    
     useEffect(()=>{
-         user&& GetInterviewList()
-    },[user])
+         if (user && !initialInterviews.length) {
+             GetInterviewList();
+         } else if (initialInterviews.length) {
+             setInterviewList(initialInterviews);
+         }
+    },[user, initialInterviews]);
+
     const GetInterviewList=async()=>{
         const result=await db.select().from(MockInterview).where(eq(MockInterview.createdBy,user?.primaryEmailAddress?.emailAddress)).orderBy(desc(MockInterview.id))
         setInterviewList(result)

@@ -5,6 +5,7 @@ import { db } from "@/utils/db";
 import { UserResume, UserStats } from "@/utils/schema";
 import moment from "moment";
 import { eq } from 'drizzle-orm';
+import crypto from "crypto";
 
 export async function POST(req) {
   try {
@@ -62,6 +63,88 @@ export async function POST(req) {
 
     const jobRole = formData.get('jobRole') || "";
 
+    // Generate SHA-256 hash of resumeText and jobRole
+    const resumeHash = crypto
+      .createHash("sha256")
+      .update(resumeText.trim() + "_" + jobRole.trim())
+      .digest("hex");
+
+    // Check if we already have this analysis cached
+    const cachedResume = await db
+      .select()
+      .from(UserResume)
+      .where(eq(UserResume.resumeHash, resumeHash))
+      .limit(1);
+
+    if (cachedResume.length > 0) {
+      const cached = cachedResume[0];
+      
+      let missingSkills = [];
+      let improvementSuggestions = [];
+      let interviewQuestions = [];
+      let strengths = [];
+      let weaknesses = [];
+      let learningRoadmap = [];
+      let recommendedCertifications = [];
+      let skills = [];
+      let technologies = [];
+      let experience = [];
+      let projects = [];
+      let education = [];
+
+      try { missingSkills = JSON.parse(cached.missingSkills || "[]"); } catch(e){}
+      try { improvementSuggestions = JSON.parse(cached.improvementSuggestions || "[]"); } catch(e){}
+      try { interviewQuestions = JSON.parse(cached.interviewQuestions || "[]"); } catch(e){}
+      try { strengths = JSON.parse(cached.strengths || "[]"); } catch(e){}
+      try { weaknesses = JSON.parse(cached.weaknesses || "[]"); } catch(e){}
+      try { learningRoadmap = JSON.parse(cached.learningRoadmap || "[]"); } catch(e){}
+      try { recommendedCertifications = JSON.parse(cached.recommendedCertifications || "[]"); } catch(e){}
+      
+      try { skills = JSON.parse(cached.extractedSkills || "[]"); } catch(e){}
+      try { technologies = JSON.parse(cached.extractedTech || "[]"); } catch(e){}
+      try { experience = JSON.parse(cached.extractedExperience || "[]"); } catch(e){}
+      try { projects = JSON.parse(cached.extractedProjects || "[]"); } catch(e){}
+      try { education = JSON.parse(cached.extractedEducation || "[]"); } catch(e){}
+
+      // Try to reconstruct analysis details (fallback breakdown and keywords if empty)
+      const mockResult = {
+        atsScore: cached.atsScore,
+        resumeScore: cached.resumeScore,
+        resumeSummary: cached.resumeSummary || "",
+        strengths,
+        weaknesses,
+        missingSkills,
+        improvementSuggestions,
+        careerAdvice: cached.careerAdvice || "",
+        learningRoadmap,
+        recommendedCertifications,
+        interviewQuestions,
+        skills,
+        technologies,
+        experience,
+        projects,
+        education,
+        breakdown: {
+          Contact: 8,
+          Structure: 12,
+          Skills: 16,
+          Projects: 16,
+          Experience: 12,
+          Formatting: 8,
+          Keywords: 8
+        },
+        missingKeywords: []
+      };
+
+      console.log("[Resume Analyzer] Cache hit. Returning cached analysis for hash:", resumeHash);
+      return NextResponse.json({
+        success: true,
+        isCached: true,
+        analysis: mockResult,
+        resumeId: cached.id
+      });
+    }
+
     // Call centralized AI service to analyze the resume
     const analysis = await analyzeResume(resumeText, jobRole);
 
@@ -72,10 +155,24 @@ export async function POST(req) {
       parsedText: resumeText,
       atsScore: analysis.atsScore,
       resumeScore: analysis.resumeScore,
-      missingSkills: JSON.stringify(analysis.missingSkills),
-      improvementSuggestions: JSON.stringify(analysis.improvementSuggestions),
-      interviewQuestions: JSON.stringify(analysis.interviewQuestions),
-      createdAt: moment().format("DD-MM-yyyy")
+      missingSkills: JSON.stringify(analysis.missingSkills || []),
+      improvementSuggestions: JSON.stringify(analysis.improvementSuggestions || []),
+      interviewQuestions: JSON.stringify(analysis.interviewQuestions || []),
+      createdAt: moment().format("DD-MM-yyyy"),
+      resumeHash: resumeHash,
+      resumeSummary: analysis.resumeSummary || "",
+      strengths: JSON.stringify(analysis.strengths || []),
+      weaknesses: JSON.stringify(analysis.weaknesses || []),
+      careerAdvice: analysis.careerAdvice || "",
+      learningRoadmap: JSON.stringify(analysis.learningRoadmap || []),
+      recommendedCertifications: JSON.stringify(analysis.recommendedCertifications || []),
+      
+      // Save parsed details (Phase 2)
+      extractedSkills: JSON.stringify(analysis.skills || []),
+      extractedTech: JSON.stringify(analysis.technologies || []),
+      extractedExperience: JSON.stringify(analysis.experience || []),
+      extractedProjects: JSON.stringify(analysis.projects || []),
+      extractedEducation: JSON.stringify(analysis.education || [])
     }).returning();
 
     // Gamification: Give user +20 XP for uploading and analyzing a resume.
@@ -157,3 +254,4 @@ export async function POST(req) {
     return NextResponse.json({ error: error.message || 'Internal server error' }, { status: 500 });
   }
 }
+

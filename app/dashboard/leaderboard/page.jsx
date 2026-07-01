@@ -1,38 +1,25 @@
-"use client";
-import React, { useEffect, useState } from "react";
-import { useUser } from "@clerk/nextjs";
+import React from "react";
+import { currentUser } from "@clerk/nextjs/server";
 import { db } from "@/utils/db";
 import { UserStats } from "@/utils/schema";
 import { eq } from "drizzle-orm";
-import { Trophy, Award, Flame, Search, Medal, ShieldAlert } from "lucide-react";
+import { Trophy, Flame, Medal } from "lucide-react";
 
-export default function Leaderboard() {
-  const { user } = useUser();
-  const [userStats, setUserStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    if (user) {
-      FetchUserStats();
-    }
-  }, [user]);
-
-  const FetchUserStats = async () => {
-    setLoading(true);
+export default async function Leaderboard() {
+  const user = await currentUser();
+  const email = user?.primaryEmailAddress?.emailAddress;
+  
+  let userStats = null;
+  if (email) {
     try {
-      const email = user?.primaryEmailAddress?.emailAddress;
-      if (!email) return;
-
       const result = await db.select().from(UserStats).where(eq(UserStats.userEmail, email));
       if (result.length > 0) {
-        setUserStats(result[0]);
+        userStats = result[0];
       }
     } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
+      console.error("Error fetching leaderboard user stats:", e);
     }
-  };
+  }
 
   // Mock global candidates
   const mockCandidates = [
@@ -45,7 +32,7 @@ export default function Leaderboard() {
   // Blend current user
   const currentUserObj = {
     name: user?.fullName || "You (Candidate)",
-    email: user?.primaryEmailAddress?.emailAddress || "you@interviewace.com",
+    email: email || "you@interviewace.com",
     level: userStats?.level || 1,
     xp: userStats?.xp || 0,
     streak: userStats?.streak || 0,
@@ -55,15 +42,6 @@ export default function Leaderboard() {
   const leaderboardList = [...mockCandidates, currentUserObj]
     .sort((a, b) => b.xp - a.xp)
     .map((item, idx) => ({ ...item, rank: idx + 1 }));
-
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center min-h-[400px]">
-        <div className="animate-spin rounded-full h-12 w-12 border-b-2 border-primary"></div>
-        <p className="text-slate-400 mt-4">Loading competitive leaderboard...</p>
-      </div>
-    );
-  }
 
   return (
     <div className="py-10 text-slate-100 min-h-screen">
@@ -157,3 +135,4 @@ export default function Leaderboard() {
     </div>
   );
 }
+

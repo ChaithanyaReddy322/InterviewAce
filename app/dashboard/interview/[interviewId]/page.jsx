@@ -1,84 +1,65 @@
-"use client";
 import { Button } from "@/components/ui/button";
 import { db } from "@/utils/db";
 import { MockInterview } from "@/utils/schema";
 import { eq } from "drizzle-orm";
-import { Lightbulb, WebcamIcon } from "lucide-react";
+import { Lightbulb } from "lucide-react";
 import Link from "next/link";
-import React, { useEffect, useState } from "react";
-import Webcam from "react-webcam";
+import React from "react";
+import WebcamSection from "./_components/WebcamSection";
 
-function Interview({ params }) {
-  const [interviewData, setInterviewData] = useState();
-  const [webCamEnabled, setWebCamEnabled] = useState(false);
-  useEffect(() => {
-    GetInterviewDetail();
-  }, []);
+async function Interview({ params }) {
+  const result = await db
+    .select()
+    .from(MockInterview)
+    .where(eq(MockInterview.mockId, params.interviewId));
+  
+  const interviewData = result[0];
 
-  /**
-   * Used to Get Interview Details by MockId/Interview Id
-   */
-
-  const GetInterviewDetail = async () => {
-    const result = await db
-      .select()
-      .from(MockInterview)
-      .where(eq(MockInterview.mockId, params.interviewId));
-    console.log(result);
-    setInterviewData(result[0]);
-  };
   return (
-    <div className="my-10 ">
-      <h2 className="font-bold text-2xl">Let's Get Started</h2>
-      <div  className="grid grid-cols-1 md:grid-cols-2 gap-10">
-      <div className="flex flex-col my-5 gap-5">
-        <div className="flex flex-col p-5 rounded-lg border gap-5">
-        <h2>
-          <strong>Job Role/Job Position:</strong> {interviewData?.jobPosition}{" "}
-        </h2>
-        <h2>
-          <strong>Job Description/Job Description:</strong>{" "}
-          {interviewData?.jobDesc}{" "}
-        </h2>
-        <h2>
-          <strong>Years of Experince:</strong> {interviewData?.jobExperience}{" "}
-        </h2>
+    <div className="my-10 text-slate-100 min-h-screen">
+      <h2 className="font-extrabold text-3xl mb-6 bg-gradient-to-r from-primary via-indigo-400 to-indigo-600 bg-clip-text text-transparent">
+        Let's Get Started
+      </h2>
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-10">
+        <div className="flex flex-col my-5 gap-5">
+          <div className="flex flex-col p-6 rounded-2xl border border-slate-800 bg-slate-900/40 backdrop-blur-md gap-4">
+            <h2>
+              <strong>Job Role / Position:</strong>{" "}
+              <span className="text-slate-350">{interviewData?.jobPosition}</span>
+            </h2>
+            <h2>
+              <strong>Job Description / Tech Stack:</strong>{" "}
+              <span className="text-slate-350">{interviewData?.jobDesc}</span>
+            </h2>
+            <h2>
+              <strong>Years of Experience:</strong>{" "}
+              <span className="text-slate-350">{interviewData?.jobExperience}</span>
+            </h2>
+          </div>
+          <div className="p-6 border rounded-2xl border-yellow-500/30 bg-yellow-500/5 backdrop-blur-md">
+            <h2 className="flex gap-2 items-center text-yellow-500 font-bold mb-3">
+              <Lightbulb /> <span>Information</span>
+            </h2>
+            <h2 className="text-sm text-slate-400 leading-relaxed">
+              {process.env.NEXT_PUBLIC_INFORMATION}
+            </h2>
+          </div>
         </div>
-        <div className="p-5 border rounded-lg border-yellow-300 bg-yellow-100 ">
-          <h2 className="flex gap-2 items-center text-yellow-500"><Lightbulb/> <strong>Information</strong> </h2>
-          <h2 className="mt-3 text-yellow-500">{process.env.NEXT_PUBLIC_INFORMATION}</h2>
-        </div>
-      </div>
-      <div>
-        {webCamEnabled ? (
-          <Webcam
-            mirrored={true}
-            style={{ height: 300, width: 300 }}
-            onUserMedia={() => setWebCamEnabled(true)}
-            onUserMediaError={() => setWebCamEnabled(false)}
-          />
-        ) : (
-          <>
-            <WebcamIcon className="h-72 w-full my-7 p-20 bg-secondary rounded-lg border" />
-            <Button variant="ghost" onClick={() => setWebCamEnabled(true)}>
-              Enable Web Cam and Microphone
-            </Button>
-          </>
-        )}
-      </div>
+        
+        {/* Webcam toggle component */}
+        <WebcamSection />
       </div>
 
-      <div className="flex justify-end items-end">
-
-      <Button asChild>
-        <Link href={`/dashboard/interview/${params.interviewId}/start`}>
-          Start Interview
-        </Link>
-      </Button>
+      <div className="flex justify-end items-end mt-8">
+        <Button asChild className="bg-primary hover:bg-primary/95 text-white py-6 px-8 rounded-xl font-bold">
+          <Link href={`/dashboard/interview/${params.interviewId}/start`}>
+            Start Interview
+          </Link>
+        </Button>
       </div>
-      
     </div>
   );
 }
 
 export default Interview;
+

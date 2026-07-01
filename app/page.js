@@ -25,7 +25,14 @@ export default function Home() {
             </Button>
           </div>
           <div className="image">
-            <img className="main-image w-[600px] h-[400px] object-contain" src="https://cdni.iconscout.com/illustration/premium/thumb/businessman-working-using-vr-tech-3840669-3202986.png?f=webp" alt="Main"/>
+            <Image 
+              className="main-image w-[600px] h-[400px] object-contain" 
+              src="https://cdni.iconscout.com/illustration/premium/thumb/businessman-working-using-vr-tech-3840669-3202986.png?f=webp" 
+              alt="Main"
+              width={600}
+              height={400}
+              priority
+            />
           </div>
         </div>
       

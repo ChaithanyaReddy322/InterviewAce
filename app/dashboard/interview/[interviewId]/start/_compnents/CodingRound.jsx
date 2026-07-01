@@ -1,15 +1,25 @@
 "use client";
 import React, { useState, useEffect } from "react";
-import Editor from "@monaco-editor/react";
 import { Button } from "@/components/ui/button";
 import { Play, Send, Terminal, LoaderCircle, CheckCircle2, ShieldAlert, Sparkles } from "lucide-react";
 import { toast } from "sonner";
+import dynamic from 'next/dynamic';
 
 import { db } from "@/utils/db";
 import { UserAnswer } from "@/utils/schema";
 import { useUser } from "@clerk/nextjs";
 import moment from "moment";
 import { useRouter } from "next/navigation";
+
+const Editor = dynamic(() => import("@monaco-editor/react"), {
+  ssr: false,
+  loading: () => (
+    <div className="flex flex-col items-center justify-center h-full min-h-[300px] bg-slate-950/40 rounded-xl border border-slate-800 text-slate-400">
+      <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary mb-2"></div>
+      <p className="text-xs font-semibold">Loading Monaco Code Editor...</p>
+    </div>
+  )
+});
 
 function CodingRound({ 
   interviewData, 

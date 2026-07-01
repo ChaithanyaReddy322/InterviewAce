@@ -1,4 +1,4 @@
-import { pgTable, serial, text, varchar, integer } from "drizzle-orm/pg-core";
+import { pgTable, serial, text, varchar, integer, index } from "drizzle-orm/pg-core";
 
 export const MockInterview = pgTable('mockInterview', {
   id: serial("id").primaryKey(),
@@ -15,6 +15,11 @@ export const MockInterview = pgTable('mockInterview', {
   interviewType: varchar("interviewType"),
   duration: integer("duration"),
   numQuestions: integer("numQuestions")
+}, (table) => {
+  return {
+    createdByMockIdx: index("created_by_mock_idx").on(table.createdBy),
+    mockIdIdx: index("mock_id_idx").on(table.mockId)
+  };
 });
 
 
@@ -31,6 +36,11 @@ export const UserAnswer = pgTable('useAnswer', {
   // Evolved Pro columns
   language: varchar("language"),
   codeFeedback: text("codeFeedback")
+}, (table) => {
+  return {
+    mockIdRefIdx: index("mock_id_ref_idx").on(table.mockIdRef),
+    userEmailAnsIdx: index("user_email_ans_idx").on(table.userEmail)
+  };
 });
 
 export const UserResume = pgTable('userResume', {
@@ -43,7 +53,26 @@ export const UserResume = pgTable('userResume', {
   missingSkills: text('missingSkills'), // Store as JSON array string
   improvementSuggestions: text('improvementSuggestions'), // Store as JSON array string
   interviewQuestions: text('interviewQuestions'), // Store as JSON array string
-  createdAt: varchar('createdAt')
+  createdAt: varchar('createdAt'),
+  resumeHash: varchar('resumeHash'),
+  resumeSummary: text('resumeSummary'),
+  strengths: text('strengths'), // Store as JSON array string
+  weaknesses: text('weaknesses'), // Store as JSON array string
+  careerAdvice: text('careerAdvice'),
+  learningRoadmap: text('learningRoadmap'), // Store as JSON array string
+  recommendedCertifications: text('recommendedCertifications'), // Store as JSON array string
+  
+  // Parsed Resume Sections (Phase 2)
+  extractedSkills: text('extractedSkills'),
+  extractedTech: text('extractedTech'),
+  extractedExperience: text('extractedExperience'),
+  extractedProjects: text('extractedProjects'),
+  extractedEducation: text('extractedEducation')
+}, (table) => {
+  return {
+    userEmailResumeIdx: index("user_email_resume_idx").on(table.userEmail),
+    resumeHashIdx: index("resume_hash_idx").on(table.resumeHash)
+  };
 });
 
 export const UserStats = pgTable('userStats', {
@@ -58,3 +87,4 @@ export const UserStats = pgTable('userStats', {
   education: text('education'), // Store as JSON array string
   achievements: text('achievements') // Store as JSON array string
 });
+

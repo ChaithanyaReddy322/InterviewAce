@@ -20,7 +20,7 @@ import { useUser } from "@clerk/nextjs";
 import moment from "moment/moment";
 import { useRouter } from "next/navigation";
 
-function AddNewInterview() {
+function AddNewInterview({ initialResumes = [] }) {
   const [openDialog, setOpenDialog] = useState(false);
   const [jobPosition, setJobPosition] = useState("");
   const [jobDesc, setJobDesc] = useState("");
@@ -31,16 +31,45 @@ function AddNewInterview() {
   const [numQuestions, setNumQuestions] = useState(5);
   const [duration, setDuration] = useState(15);
   const [loading, setLoading] = useState(false);
-  const [resumes, setResumes] = useState([]);
+  const [resumes, setResumes] = useState(initialResumes);
   const [selectedResumeId, setSelectedResumeId] = useState("none");
   const { user } = useUser();
   const route = useRouter();
 
+  const steps = [
+    "Analyzing Details...",
+    "Querying Gemini...",
+    "Formatting Rounds...",
+    "Formulating Q&A...",
+    "Securing Sandbox...",
+    "Saving Round..."
+  ];
+  const [progressStep, setProgressStep] = useState(steps[0]);
+
   useEffect(() => {
-    if (user) {
-      GetResumes();
+    let interval;
+    if (loading) {
+      let idx = 0;
+      setProgressStep(steps[0]);
+      interval = setInterval(() => {
+        idx = (idx + 1) % steps.length;
+        setProgressStep(steps[idx]);
+      }, 1500);
     }
-  }, [user, openDialog]);
+    return () => clearInterval(interval);
+  }, [loading]);
+
+
+  useEffect(() => {
+    if (user && !initialResumes.length) {
+      GetResumes();
+    } else if (initialResumes.length) {
+      setResumes(initialResumes);
+      if (selectedResumeId === "none" || !selectedResumeId) {
+        setSelectedResumeId(initialResumes[initialResumes.length - 1].id.toString());
+      }
+    }
+  }, [user, openDialog, initialResumes]);
 
   const GetResumes = async () => {
     try {
@@ -289,7 +318,7 @@ function AddNewInterview() {
               <Button disabled={loading} type="submit" className="bg-primary hover:bg-primary/95 text-white">
                 {loading ? (
                   <>
-                    <LoaderCircle className="animate-spin h-4 w-4 mr-2" /> Generating round...
+                    <LoaderCircle className="animate-spin h-4 w-4 mr-2" /> {progressStep}
                   </>
                 ) : (
                   "Create Session"
