@@ -24,26 +24,7 @@ function Footer() {
           </a> */}
 
           <a
-            href="https://sharun266.github.io/Sharun-portfolio/"
-            type="button"
-            target="_blank"
-            className="rounded-full bg-[#55acee] p-3 uppercase leading-normal text-white shadow-dark-3 shadow-black/30 transition duration-150 ease-in-out hover:shadow-dark-1 focus:shadow-dark-1 focus:outline-none focus:ring-0 active:shadow-1 dark:text-white"
-            data-twe-ripple-init
-            data-twe-ripple-color="light"
-          >
-            <span className="mx-auto [&>svg]:h-5 [&>svg]:w-5">
-              <svg
-                xmlns="http://www.w3.org/2000/svg"
-                fill="currentColor"
-                viewBox="0 0 512 512"
-              >
-                <path d="M389.2 48h70.6L305.6 224.2 487 464H345L233.7 318.6 106.5 464H35.8L200.7 275.5 26.8 48H172.4L272.9 180.9 389.2 48zM364.4 421.8h39.1L151.1 88h-42L364.4 421.8z" />
-              </svg>
-            </span>
-          </a>
-
-          <a
-            href="mailto:sharunattari266@gmail.com"
+            href="mailto:chaitanyareddyremata@gmail.com"
             type="button"
             className="rounded-full bg-[#dd4b39] p-3 uppercase leading-normal text-white shadow-dark-3 shadow-black/30 transition duration-150 ease-in-out hover:shadow-dark-1 focus:shadow-dark-1 focus:outline-none focus:ring-0 active:shadow-1 dark:text-white"
             data-twe-ripple-init
@@ -97,7 +78,7 @@ function Footer() {
           </a> */}
 
           <a
-            href="https://github.com/SHARUN266"
+            href="https://github.com/ChaithanyaReddy322"
             target="_blank"
             type="button"
             className="rounded-full bg-[#333333] p-3 uppercase leading-normal text-white shadow-dark-3 shadow-black/30 transition duration-150 ease-in-out hover:shadow-dark-1 focus:shadow-dark-1 focus:outline-none focus:ring-0 active:shadow-1 dark:text-white"

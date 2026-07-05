@@ -9,37 +9,54 @@ export default async function Leaderboard() {
   const user = await currentUser();
   const email = user?.primaryEmailAddress?.emailAddress;
   
-  let userStats = null;
-  if (email) {
-    try {
-      const result = await db.select().from(UserStats).where(eq(UserStats.userEmail, email));
-      if (result.length > 0) {
-        userStats = result[0];
-      }
-    } catch (e) {
-      console.error("Error fetching leaderboard user stats:", e);
-    }
-  }
-
-  // Mock global candidates
-  const mockCandidates = [
-    { name: "Sarah Jenkins", email: "sarah@google.com", level: 8, xp: 740, streak: 12, isCurrentUser: false },
-    { name: "David Chen", email: "david@chen.io", level: 6, xp: 590, streak: 8, isCurrentUser: false },
-    { name: "Amara Patel", email: "amara@dev.to", level: 5, xp: 480, streak: 5, isCurrentUser: false },
-    { name: "Marcus Vance", email: "marcus@vance.net", level: 4, xp: 380, streak: 3, isCurrentUser: false }
-  ];
-
-  // Blend current user
-  const currentUserObj = {
-    name: user?.fullName || "You (Candidate)",
-    email: email || "you@interviewace.com",
-    level: userStats?.level || 1,
-    xp: userStats?.xp || 0,
-    streak: userStats?.streak || 0,
-    isCurrentUser: true
+  const nameFromEmail = (emailStr) => {
+    if (!emailStr) return "Anonymous Candidate";
+    const prefix = emailStr.split('@')[0];
+    return prefix
+      .split(/[._\-+]/)
+      .map(word => word.charAt(0).toUpperCase() + word.slice(1))
+      .join(' ');
   };
 
-  const leaderboardList = [...mockCandidates, currentUserObj]
+  let allUsers = [];
+  let userStats = null;
+  
+  try {
+    allUsers = await db.select().from(UserStats);
+    if (email) {
+      userStats = allUsers.find(u => u.userEmail === email) || null;
+    }
+  } catch (e) {
+    console.error("Error fetching user stats for leaderboard:", e);
+  }
+
+  // Map database users to candidate objects
+  const allCandidates = allUsers.map((cand) => {
+    const isSelf = cand.userEmail === email;
+    return {
+      name: isSelf ? (user?.fullName || "You (Candidate)") : nameFromEmail(cand.userEmail),
+      email: cand.userEmail,
+      level: cand.level || 1,
+      xp: cand.xp || 0,
+      streak: cand.streak || 0,
+      isCurrentUser: isSelf
+    };
+  });
+
+  // Ensure current user is present
+  const hasCurrentUser = allCandidates.some(c => c.isCurrentUser);
+  if (!hasCurrentUser && email) {
+    allCandidates.push({
+      name: user?.fullName || "You (Candidate)",
+      email: email,
+      level: 1,
+      xp: 0,
+      streak: 0,
+      isCurrentUser: true
+    });
+  }
+
+  const leaderboardList = allCandidates
     .sort((a, b) => b.xp - a.xp)
     .map((item, idx) => ({ ...item, rank: idx + 1 }));
 
